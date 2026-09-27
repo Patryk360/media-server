@@ -44,7 +44,11 @@
             <button class="btn btn-outline-light btn-sm px-3 me-3 back-btn" id="backToVideoAlbumsBtn">
               &larr; Wróć
             </button>
-            <h4 class="m-0 fw-bold text-white" id="currentVideoAlbumTitle"></h4>
+            <h4 class="m-0 fw-bold text-white flex-grow-1 text-truncate" id="currentVideoAlbumTitle"></h4>
+            <button class="btn btn-sm btn-outline-primary ms-2" id="renameVideoAlbumBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="me-1" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+              Edytuj nazwę
+            </button>
           </div>
           <div class="row g-4">
             <div class="col-lg-8">
@@ -70,7 +74,11 @@
             <button class="btn btn-outline-light btn-sm px-3 me-3 back-btn" id="backToMusicAlbumsBtn">
               &larr; Wróć
             </button>
-            <h4 class="m-0 fw-bold text-white" id="currentMusicAlbumTitle"></h4>
+            <h4 class="m-0 fw-bold text-white flex-grow-1 text-truncate" id="currentMusicAlbumTitle"></h4>
+            <button class="btn btn-sm btn-outline-primary ms-2" id="renameMusicAlbumBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="me-1" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+              Edytuj nazwę
+            </button>
           </div>
           
           <div class="card bg-dark border-0 p-3">
@@ -94,7 +102,11 @@
             <button class="btn btn-outline-light btn-sm px-3 me-3 back-btn" id="backToPhotoAlbumsBtn">
               &larr; Wróć
             </button>
-            <h4 class="m-0 fw-bold text-white" id="currentPhotoAlbumTitle"></h4>
+            <h4 class="m-0 fw-bold text-white flex-grow-1 text-truncate" id="currentPhotoAlbumTitle"></h4>
+            <button class="btn btn-sm btn-outline-primary ms-2" id="renamePhotoAlbumBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="me-1" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+              Edytuj nazwę
+            </button>
           </div>
           <div class="row g-3" id="photoGallery"></div>
         </div>
@@ -132,7 +144,12 @@
                      </select>
                    </div>
                    <div class="col-md-8">
-                     <input type="text" id="uploadAlbum" class="form-control bg-dark text-white border-secondary" placeholder="Nazwa folderu (albumu)" required>
+                     <select id="uploadAlbumSelect" class="form-select bg-dark text-white border-secondary" required>
+                       <option value="" disabled selected>Ładowanie...</option>
+                     </select>
+                     <div id="newFolderDiv" class="mt-2 d-none">
+                       <input type="text" id="uploadAlbumInput" class="form-control bg-dark text-white border-secondary" placeholder="Wpisz nazwę nowego folderu">
+                     </div>
                    </div>
                  </div>
                  <input type="file" id="uploadFiles" class="form-control mb-3 bg-dark text-white border-secondary" multiple required>
@@ -160,18 +177,91 @@
     </div>
   </div>
 
+  <div class="modal fade" id="renameModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-secondary">
+        <form id="renameForm">
+          <div class="modal-header border-secondary">
+            <h5 class="modal-title">Zmień nazwę folderu</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="renameType">
+            <input type="hidden" id="renameOldName">
+            <div class="mb-3">
+              <label class="form-label">Nowa nazwa:</label>
+              <input type="text" id="renameNewName" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+            <button type="submit" class="btn btn-primary">Zapisz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="moveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-secondary">
+        <form id="moveForm">
+          <div class="modal-header border-secondary">
+            <h5 class="modal-title">Przenieś plik</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="moveType">
+            <input type="hidden" id="moveOldAlbum">
+            <input type="hidden" id="moveFilename">
+            <div class="mb-3">
+              <label class="form-label">Wybierz nowy folder docelowy:</label>
+              <select id="moveNewAlbum" class="form-select bg-dark text-white border-secondary" required></select>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+            <button type="submit" class="btn btn-primary">Przenieś</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="createFolderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-secondary">
+        <form id="createFolderForm">
+          <div class="modal-header border-secondary">
+            <h5 class="modal-title">Utwórz nowy folder</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="createFolderType">
+            <div class="mb-3">
+              <label class="form-label">Nazwa folderu:</label>
+              <input type="text" id="createFolderName" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+            <button type="submit" class="btn btn-primary">Utwórz</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="stickyPlayerContainer" class="fixed-bottom bg-dark border-top border-secondary shadow-lg d-none" style="z-index: 1050; padding: 12px 0;">
     <div class="container d-flex flex-column flex-md-row align-items-center gap-2 gap-md-4">
       
-      <!-- Sekcja metadanych (Okładka, animowany tekst, zamknięcie) -->
       <div class="d-flex w-100 align-items-center flex-grow-1 overflow-hidden">
         <img id="globalMusicCoverArt" src="" alt="Cover" class="rounded shadow-sm me-2" style="width: 45px; height: 45px; object-fit: cover; display: none;">
         <div id="globalMusicDefaultIcon" class="text-primary me-2 flex-shrink-0">
           <svg width="45" height="45" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13s1.12-2 2.5-2 2.5.895 2.5 2"/>
-            <path fill-rule="evenodd" d="M14 11V2h1v9h-1z"/>
-            <path d="M6 3v10H5V3z"/>
-            <path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8A1 1 0 0 1 15 2.1v2.82a1 1 0 0 1-.9.995l-8 .8A1 1 0 0 1 5 5.72z"/>
+            <path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13c0-1.104 1.12-2 2.5-2s2.5.896 2.5 2zm9-2c0 1.105-1.12 2-2.5 2s-2.5-.895-2.5-2 1.12-2 2.5-2 2.5.895 2.5 2z"/>
+            <path fill-rule="evenodd" d="M14 11V2h1v9h-1zM6 3v10H5V3h1z"/>
+            <path d="M5 2.905a1 1 0 0 1 .9-.995l8-.8a1 1 0 0 1 1.1.995V3L5 4V2.905z"/>
           </svg>
         </div>
         
@@ -182,19 +272,33 @@
           </div>
         </div>
         
-        <button id="closeStickyPlayerBtn" class="btn btn-outline-secondary btn-sm border-0 px-2 ms-2 flex-shrink-0" aria-label="Zamknij odtwarzacz">
+        <button id="closeStickyPlayerBtn" class="btn btn-outline-secondary btn-sm border-0 px-2 ms-2 flex-shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
             <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/>
           </svg>
         </button>
       </div>
 
-      <!-- Odtwarzacz audio -->
-      <audio id="mainAudioPlayer" controls class="w-100" style="height: 45px; max-width: 600px;"></audio>
+      <div class="d-flex align-items-center gap-2 w-100" style="max-width: 600px;">
+        <button id="playerPrevBtn" class="btn btn-outline-secondary border-0 p-1 text-white">
+          <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M4 4a.5.5 0 0 1 1 0v3.248l6.267-3.636c.52-.302 1.233.043 1.233.696v7.384c0 .653-.713.998-1.233.696L5 8.752V12a.5.5 0 0 1-1 0V4zm7.5.633L5.696 8l5.804 3.367V4.633z"/>
+          </svg>
+        </button>
+        
+        <audio id="mainAudioPlayer" controls class="w-100" style="height: 45px;"></audio>
+        
+        <button id="playerNextBtn" class="btn btn-outline-secondary border-0 p-1 text-white">
+          <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M11.5 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0V8.752l-6.267 3.636c-.52.302-1.233-.043-1.233-.696V4.308c0-.653.713-.998 1.233-.696L10.5 7.248V4.5a.5.5 0 0 1 .5-.5zM5.304 4.633 11.108 8l-5.804 3.367V4.633z"/>
+          </svg>
+        </button>
+      </div>
+
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="/js/app.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
