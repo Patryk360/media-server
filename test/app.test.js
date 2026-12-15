@@ -18,7 +18,7 @@ const startTestServer = async (options = {}) => {
   await fs.copyFile(iconPath, path.join(mediaDir, 'photos', 'Album', 'zdjecie.png'));
   const app = createApp({
     authUser: 'tester',
-    authPass: 'test-password',
+    authPass: 'test-only-value',
     mediaDir,
     ...options
   });
@@ -32,7 +32,7 @@ const startTestServer = async (options = {}) => {
   return { baseUrl, mediaDir, close };
 };
 
-const login = async (baseUrl, password = 'test-password') => {
+const login = async (baseUrl, password = 'test-only-value') => {
   const response = await fetch(`${baseUrl}/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -67,14 +67,14 @@ test('unauthenticated requests get 401 for API and redirect for pages', async ()
 test('login sets random session cookie without password and logout invalidates it', async () => {
   const testServer = await startTestServer();
   try {
-    const failedLogin = await login(testServer.baseUrl, 'wrong-password');
+    const failedLogin = await login(testServer.baseUrl, 'wrong-value');
     assert.equal(failedLogin.response.status, 401);
     const { response, setCookie, cookie } = await login(testServer.baseUrl);
     assert.equal(response.status, 302);
     assert.match(setCookie, /HttpOnly/);
     assert.match(setCookie, /SameSite=Lax/);
-    assert.equal(setCookie.includes('test-password'), false);
-    assert.equal(setCookie.includes(Buffer.from('tester:test-password').toString('base64')), false);
+    assert.equal(setCookie.includes('test-only-value'), false);
+    assert.equal(setCookie.includes(Buffer.from('tester:test-only-value').toString('base64')), false);
     const mediaResponse = await fetch(`${testServer.baseUrl}/api/media`, { headers: { Cookie: cookie } });
     assert.equal(mediaResponse.status, 200);
     const mediaData = await mediaResponse.json();

@@ -57,8 +57,8 @@ Główne zależności: Express, Multer (upload), Sharp (miniatury), music-metada
 Utwórz plik `.env` w głównym katalogu projektu na podstawie `.env.example`:
 ```env
 PORT=8080
-ADMIN_USERNAME=twoj_login
-ADMIN_PASSWORD=twoje_haslo
+ADMIN_USERNAME=
+ADMIN_PASSWORD=
 UPLOAD_MAX_FILE_SIZE_BYTES=2147483648
 UPLOAD_MAX_FILES=50
 ```
