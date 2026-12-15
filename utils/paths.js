@@ -1,4 +1,5 @@
 const path = require('path');
+const mime = require('mime-types');
 
 const MEDIA_TYPES = ['videos', 'music', 'photos'];
 
@@ -44,6 +45,23 @@ const isAllowedUpload = (type, filename) => {
   return ALLOWED_EXTENSIONS[type].includes(getExtension(filename));
 };
 
+const MEDIA_MIME_PREFIXES = {
+  videos: 'video/',
+  music: 'audio/',
+  photos: 'image/'
+};
+
+const isServableMediaFile = (type, filename) => {
+  if (!isValidType(type) || typeof filename !== 'string') return false;
+  if (filename.startsWith('.')) return false;
+  const extension = getExtension(filename);
+  if (extension === '.svg') return false;
+  if (type === 'videos' && extension === '.vtt') return true;
+  if (ALLOWED_EXTENSIONS[type].includes(extension)) return true;
+  const mimeType = mime.lookup(filename);
+  return Boolean(mimeType && mimeType.startsWith(MEDIA_MIME_PREFIXES[type]));
+};
+
 module.exports = {
   MEDIA_TYPES,
   ALLOWED_EXTENSIONS,
@@ -52,5 +70,6 @@ module.exports = {
   resolveMediaPath,
   sanitizeFilename,
   getExtension,
-  isAllowedUpload
+  isAllowedUpload,
+  isServableMediaFile
 };

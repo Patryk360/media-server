@@ -1,22 +1,12 @@
 const fs = require('fs/promises');
 const path = require('path');
-const mime = require('mime-types');
-const { ALLOWED_EXTENSIONS, getExtension } = require('./paths');
+const { getExtension, isServableMediaFile } = require('./paths');
 
 const nameCollator = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' });
 
 const sortNames = (names) => [...names].sort((leftName, rightName) => nameCollator.compare(leftName, rightName));
 
-const isMediaFile = (type, filename, mimePrefix) => {
-  if (filename.startsWith('.')) return false;
-  const extension = getExtension(filename);
-  if (type === 'videos' && extension === '.vtt') return true;
-  if (ALLOWED_EXTENSIONS[type]?.includes(extension)) return true;
-  const mimeType = mime.lookup(filename);
-  return Boolean(mimeType && mimeType.startsWith(mimePrefix) && extension !== '.svg');
-};
-
-const getAlbums = async (mediaDir, type, mimePrefix) => {
+const getAlbums = async (mediaDir, type) => {
   const dirPath = path.join(mediaDir, type);
   let entries;
   try {
@@ -35,7 +25,7 @@ const getAlbums = async (mediaDir, type, mimePrefix) => {
       files = albumFiles
         .filter((fileEntry) => fileEntry.isFile())
         .map((fileEntry) => fileEntry.name)
-        .filter((filename) => isMediaFile(type, filename, mimePrefix));
+        .filter((filename) => isServableMediaFile(type, filename));
     } catch {
       files = [];
     }
