@@ -23,7 +23,7 @@ Lekki, responsywny i funkcjonalny serwer multimedialny oparty na Node.js, zoptym
 * **Monitorowanie RPi:** Podgląd na żywo temperatury procesora, zużycia pamięci RAM oraz wolnej przestrzeni dyskowej.
 * **Web Menedżer Plików:** Możliwość tworzenia nowych folderów, wgrywania plików (Upload), przenoszenia mediów między katalogami oraz zmiany nazw albumów bezpośrednio z przeglądarki.
 * **Bezpieczny Upload:** Dynamiczna lista folderów docelowych z zabezpieczeniem awaryjnym (Copy & Delete) zapobiegającym zablokowaniu serwera przy operacjach na dyskach sieciowych (Samba/SMB).
-* **Autoryzacja:** Dostęp do serwera jest chroniony panelem logowania (Basic Auth).
+* **Autoryzacja:** Dostęp do serwera jest chroniony panelem logowania z sesją cookie (losowy token, `httpOnly`, `SameSite=Lax`, `Secure` za HTTPS), limitem prób logowania i przyciskiem wylogowania.
 
 ## 🛠️ Technologie (Stack)
 
@@ -36,7 +36,7 @@ Lekki, responsywny i funkcjonalny serwer multimedialny oparty na Node.js, zoptym
 ## 📦 Instalacja i uruchomienie
 
 ### 1. Wymagania
-Upewnij się, że na systemie Linux/Windows masz zainstalowane środowisko Node.js (zalecana wersja 18+).
+Upewnij się, że na systemie Linux/Windows masz zainstalowane środowisko Node.js w wersji 18 lub nowszej oraz Yarn 4 (przez Corepack).
 
 ### 2. Pobranie projektu
 Pobierz pliki serwera i wejdź do głównego katalogu:
@@ -47,39 +47,42 @@ cd media-server
 
 ### 3. Instalacja zależności
 ```bash
-npm install -g yarn
 corepack enable
-yarn install
-
-lub
-
-yarn add express dotenv express-basic-auth multer sharp systeminformation music-metadata mime-types
+yarn install --immutable
 ```
+
+Główne zależności: Express, Multer (upload), Sharp (miniatury), music-metadata (tagi i okładki), systeminformation (monitoring), mime-types, cookie-parser i dotenv.
 
 ### 4. Konfiguracja zmiennych środowiskowych
-Utwórz plik `.env` w głównym katalogu projektu i zdefiniuj dane logowania oraz port:
+Utwórz plik `.env` w głównym katalogu projektu na podstawie `.env.example`:
 ```env
 PORT=8080
-ADMIN_USERNAME=twoj_login
-ADMIN_PASSWORD=twoje_haslo
+ADMIN_USERNAME=
+ADMIN_PASSWORD=
+UPLOAD_MAX_FILE_SIZE_BYTES=2147483648
+UPLOAD_MAX_FILES=50
 ```
+
+`ADMIN_USERNAME` i `ADMIN_PASSWORD` są wymagane — bez nich serwer odmówi uruchomienia. `UPLOAD_MAX_FILE_SIZE_BYTES` ustawia maksymalny rozmiar jednego wgrywanego pliku (domyślnie 2 GB), a `UPLOAD_MAX_FILES` maksymalną liczbę plików w jednym uploadzie (domyślnie 50). Opcjonalnie `MEDIA_DIR` pozwala wskazać inny katalog biblioteki mediów niż domyślny `media/`.
 
 ### 5. Uruchomienie serwera
 Aby wystartować serwer standardowo:
 ```bash
-node server.js
-
-lub
-
-node .
+yarn start
 ```
 
 Dla ciągłego działania w tle (zalecane na RPi) użyj menedżera procesów pm2:
 ```bash
 npm install -g pm2
-pm2 start server.js --name "media-center"
+pm2 start server.js --name "server"
 pm2 save
 pm2 startup
+```
+
+Testy i lint:
+```bash
+yarn test
+yarn lint
 ```
 
 ## 📂 Struktura katalogów
@@ -100,8 +103,14 @@ public/
 └── sw.js
 routes/
 └── api.js
+test/
 utils/
-└── scanner.js
+├── auth.js
+├── paths.js
+├── range.js
+├── scanner.js
+└── upload.js
+app.js
 .env
 package.json
 server.js

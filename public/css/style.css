@@ -141,7 +141,6 @@ video {
   background-color: #0d6efd;
   border-color: #0d6efd;
 }
-/* Animacja przewijania tytułu */
 @keyframes scrollText {
   0% { transform: translateX(0); }
   100% { transform: translateX(-100%); }
@@ -150,12 +149,32 @@ video {
   overflow: hidden;
   white-space: nowrap;
   position: relative;
-  /* Miękkie zanikanie tekstu na krawędziach */
-  mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
+    mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, black 15px, black calc(100% - 15px), transparent);
 }
 .marquee-content {
   display: inline-block;
   padding-left: 100%;
   animation: scrollText 12s linear infinite;
+}
+
+.gallery-card:focus-visible {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+.photo-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.photo-nav-prev {
+  left: 12px;
+}
+
+.photo-nav-next {
+  right: 12px;
 }

@@ -17,8 +17,15 @@
       <div class="d-flex align-items-center gap-2">
         <h3 class="fw-bold m-0">RPi Media Server</h3>
       </div>
-      <span class="badge bg-primary px-3 py-2 rounded-pill">RPi 5</span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary px-3 py-2 rounded-pill">RPi 5</span>
+        <form action="/logout" method="POST" class="m-0">
+          <button type="submit" class="btn btn-outline-light btn-sm px-3">Wyloguj</button>
+        </form>
+      </div>
     </header>
+
+    <div id="mediaError" class="alert alert-danger d-none" role="alert"></div>
 
     <ul class="nav nav-pills mb-4 gap-2" id="mediaTabs" role="tablist">
       <li class="nav-item" role="presentation">
@@ -152,10 +159,14 @@
                      </div>
                    </div>
                  </div>
-                 <input type="file" id="uploadFiles" class="form-control mb-3 bg-dark text-white border-secondary" multiple required>
-                 <button type="submit" class="btn btn-primary w-100 fw-bold">Wyślij na serwer</button>
+                 <input type="file" id="uploadFiles" class="form-control mb-3 bg-dark text-white border-secondary" accept=".mp4,.mkv,.webm,.mov,.avi,.m4v,.mpg,.mpeg,.wmv,.flv,.3gp,.ts,.vtt,video/*" multiple required>
+                 <button type="submit" id="uploadSubmitBtn" class="btn btn-primary w-100 fw-bold">Wyślij na serwer</button>
                </form>
+               <div id="uploadProgressWrapper" class="progress mt-3 d-none" role="progressbar" aria-label="Postęp wgrywania plików" aria-valuemin="0" aria-valuemax="100">
+                 <div id="uploadProgressBar" class="progress-bar" style="width: 0%" aria-valuenow="0">0%</div>
+               </div>
                <div id="uploadStatus" class="alert alert-success mt-3 py-2 d-none">Pliki zostały wgrane pomyślnie.</div>
+               <div id="uploadError" class="alert alert-danger mt-3 py-2 d-none" role="alert"></div>
              </div>
           </div>
         </div>
@@ -170,8 +181,10 @@
           <h5 class="modal-title text-white text-truncate" id="modalImageTitle"></h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
         </div>
-        <div class="modal-body" id="photoModalBody">
-          <img id="modalPreviewImg" src="" alt="Preview">
+        <div class="modal-body position-relative" id="photoModalBody">
+          <button type="button" id="prevPhotoBtn" class="btn btn-dark photo-nav-btn photo-nav-prev" aria-label="Poprzednie zdjęcie">&larr;</button>
+          <img id="modalPreviewImg" src="" alt="Podgląd zdjęcia">
+          <button type="button" id="nextPhotoBtn" class="btn btn-dark photo-nav-btn photo-nav-next" aria-label="Następne zdjęcie">&rarr;</button>
         </div>
       </div>
     </div>
@@ -272,7 +285,7 @@
           </div>
         </div>
         
-        <button id="closeStickyPlayerBtn" class="btn btn-outline-secondary btn-sm border-0 px-2 ms-2 flex-shrink-0">
+        <button id="closeStickyPlayerBtn" class="btn btn-outline-secondary btn-sm border-0 px-2 ms-2 flex-shrink-0" aria-label="Zamknij odtwarzacz">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
             <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/>
           </svg>
@@ -280,7 +293,7 @@
       </div>
 
       <div class="d-flex align-items-center gap-2 w-100" style="max-width: 600px;">
-        <button id="playerPrevBtn" class="btn btn-outline-secondary border-0 p-1 text-white">
+        <button id="playerPrevBtn" class="btn btn-outline-secondary border-0 p-1 text-white" aria-label="Poprzedni utwór">
           <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
             <path d="M4 4a.5.5 0 0 1 1 0v3.248l6.267-3.636c.52-.302 1.233.043 1.233.696v7.384c0 .653-.713.998-1.233.696L5 8.752V12a.5.5 0 0 1-1 0V4zm7.5.633L5.696 8l5.804 3.367V4.633z"/>
           </svg>
@@ -288,7 +301,7 @@
         
         <audio id="mainAudioPlayer" controls class="w-100" style="height: 45px;"></audio>
         
-        <button id="playerNextBtn" class="btn btn-outline-secondary border-0 p-1 text-white">
+        <button id="playerNextBtn" class="btn btn-outline-secondary border-0 p-1 text-white" aria-label="Następny utwór">
           <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
             <path d="M11.5 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0V8.752l-6.267 3.636c-.52.302-1.233-.043-1.233-.696V4.308c0-.653.713-.998 1.233-.696L10.5 7.248V4.5a.5.5 0 0 1 .5-.5zM5.304 4.633 11.108 8l-5.804 3.367V4.633z"/>
           </svg>

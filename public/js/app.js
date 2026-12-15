@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const videoAlbumsView = document.getElementById('videoAlbumsView');
   const musicAlbumsView = document.getElementById('musicAlbumsView');
   const photoAlbumsView = document.getElementById('photoAlbumsView');
-
+  const mediaError = document.getElementById('mediaError');
   const openVideoAlbum = initVideo();
   const openMusicAlbum = initMusic();
   const openPhotoAlbum = initPhotos();
@@ -17,15 +17,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const loadMedia = async () => {
     try {
       const response = await fetch('/api/media');
+      if (response.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      if (!response.ok) throw new Error('Nie udało się pobrać listy mediów.');
       const data = await response.json();
-
+      if (mediaError) mediaError.classList.add('d-none');
       renderAlbums(data.videos || [], videoAlbumsView, 'videos', openVideoAlbum);
       renderAlbums(data.music || [], musicAlbumsView, 'music', openMusicAlbum);
       renderAlbums(data.photos || [], photoAlbumsView, 'photos', openPhotoAlbum);
-      
       updateUploadDropdown(data);
     } catch (err) {
       console.error(err);
+      if (mediaError) {
+        mediaError.textContent = 'Nie udało się pobrać listy mediów. Sprawdź połączenie z serwerem i odśwież stronę.';
+        mediaError.classList.remove('d-none');
+      }
     }
   };
 
@@ -36,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(err => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
       console.error(err);
     });
   });

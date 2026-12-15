@@ -6,12 +6,12 @@ export const setActiveItem = (listElement, activeBtn) => {
 
 export const getIcon = (type) => {
   if (type === 'videos') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M0 12V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm6.79-6.907A.5.5 0 0 0 6 5.5v5a.5.5 0 0 0 .79.407l3.5-2.5a.5.5 0 0 0 0-.814z"/></svg>`;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M0 12V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm6.79-6.907A.5.5 0 0 0 6 5.5v5a.5.5 0 0 0 .79.407l3.5-2.5a.5.5 0 0 0 0-.814z"/></svg>';
   }
   if (type === 'photos') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M.002 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2zm1 9v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062zm5-6.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0"/></svg>`;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M.002 3a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2zm1 9v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062zm5-6.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0"/></svg>';
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M9 13c0 1.105-1.12 2-2.5 2S4 14.105 4 13s1.12-2 2.5-2 2.5.895 2.5 2z"/><path fill-rule="evenodd" d="M9 3v10H8V3h1z"/><path d="M8 2.82a1 1 0 0 1 .804-.98l3-.6A1 1 0 0 1 13 2.22V4L8 5V2.82z"/></svg>`;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 16 16"><path d="M9 13c0 1.105-1.12 2-2.5 2S4 14.105 4 13s1.12-2 2.5-2 2.5.895 2.5 2z"/><path fill-rule="evenodd" d="M9 3v10H8V3h1z"/><path d="M8 2.82a1 1 0 0 1 .804-.98l3-.6A1 1 0 0 1 13 2.22V4L8 5V2.82z"/></svg>';
 };
 
 export const getFileWord = (count) => {
@@ -20,9 +20,20 @@ export const getFileWord = (count) => {
   return 'plików';
 };
 
+const makeKeyboardActivatable = (element, label, onActivate) => {
+  element.setAttribute('role', 'button');
+  element.setAttribute('tabindex', '0');
+  element.setAttribute('aria-label', label);
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate();
+    }
+  });
+};
+
 export const renderAlbums = (albums, viewElement, type, onAlbumClick) => {
-  viewElement.innerHTML = '';
-  
+  viewElement.replaceChildren();
   const addCol = document.createElement('div');
   addCol.className = 'col-6 col-md-4 col-lg-3';
   const addCard = document.createElement('div');
@@ -35,46 +46,52 @@ export const renderAlbums = (albums, viewElement, type, onAlbumClick) => {
     </svg>
     <span class="fw-bold text-white mt-1">Nowy folder</span>
   `;
-  
   addCard.addEventListener('mouseenter', () => {
     addCard.querySelector('svg').style.transform = 'scale(1.2)';
   });
   addCard.addEventListener('mouseleave', () => {
     addCard.querySelector('svg').style.transform = 'scale(1)';
   });
-  
-  addCard.addEventListener('click', () => {
+  const openCreateFolder = () => {
     document.getElementById('createFolderType').value = type;
     document.getElementById('createFolderName').value = '';
     new bootstrap.Modal(document.getElementById('createFolderModal')).show();
-  });
-  
+  };
+  addCard.addEventListener('click', openCreateFolder);
+  makeKeyboardActivatable(addCard, 'Utwórz nowy folder', openCreateFolder);
   addCol.appendChild(addCard);
   viewElement.appendChild(addCol);
 
   albums.forEach((album) => {
     const col = document.createElement('div');
     col.className = 'col-6 col-md-4 col-lg-3';
-
     const card = document.createElement('div');
     card.className = 'card border-0 gallery-card media-card h-100 shadow-sm';
-
-    let visual = '';
     if (type === 'photos' && album.cover) {
-      visual = `<img src="/api/thumb/${encodeURIComponent(album.name)}/${encodeURIComponent(album.cover)}" class="gallery-img card-img-top" alt="${album.name}" loading="lazy">`;
+      const coverImage = document.createElement('img');
+      coverImage.src = `/api/thumb/${encodeURIComponent(album.name)}/${encodeURIComponent(album.cover)}`;
+      coverImage.className = 'gallery-img card-img-top';
+      coverImage.alt = album.name;
+      coverImage.loading = 'lazy';
+      card.appendChild(coverImage);
     } else {
-      visual = `<div class="album-icon-wrapper card-img-top">${getIcon(type)}</div>`;
+      const iconWrapper = document.createElement('div');
+      iconWrapper.className = 'album-icon-wrapper card-img-top';
+      iconWrapper.innerHTML = getIcon(type);
+      card.appendChild(iconWrapper);
     }
-
-    card.innerHTML = `
-      ${visual}
-      <div class="card-body p-3">
-        <h6 class="card-title text-truncate fw-bold mb-1 text-white">${album.name}</h6>
-        <small class="text-secondary">${album.count} ${getFileWord(album.count)}</small>
-      </div>
-    `;
-
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body p-3';
+    const cardTitle = document.createElement('h6');
+    cardTitle.className = 'card-title text-truncate fw-bold mb-1 text-white';
+    cardTitle.textContent = album.name;
+    const cardMeta = document.createElement('small');
+    cardMeta.className = 'text-secondary';
+    cardMeta.textContent = `${album.count} ${getFileWord(album.count)}`;
+    cardBody.append(cardTitle, cardMeta);
+    card.appendChild(cardBody);
     card.addEventListener('click', () => onAlbumClick(album));
+    makeKeyboardActivatable(card, `Otwórz folder ${album.name}`, () => onAlbumClick(album));
     col.appendChild(card);
     viewElement.appendChild(col);
   });
