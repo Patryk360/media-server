@@ -6,7 +6,7 @@ const sharp = require('sharp');
 const si = require('systeminformation');
 const getAlbums = require('../utils/scanner');
 const { parseRange } = require('../utils/range');
-const { isAllowedUpload, isValidSegment, isValidType, resolveMediaPath } = require('../utils/paths');
+const { isServableMediaFile, isValidSegment, isValidType, resolveMediaPath } = require('../utils/paths');
 
 let musicMetadataPromise = null;
 
@@ -65,7 +65,7 @@ const isNotModified = (req, etag) => {
 
 const resolveTypedFile = (mediaDir, type, albumName, filename) => {
   if (!isValidType(type) || !isValidSegment(albumName) || !isValidSegment(filename)) return null;
-  if (!isAllowedUpload(type, filename)) return null;
+  if (!isServableMediaFile(type, filename)) return null;
   return resolveMediaPath(mediaDir, type, albumName, filename);
 };
 
@@ -76,9 +76,9 @@ module.exports = (mediaDir, upload) => {
 
   router.get('/api/media', asyncRoute(async (req, res) => {
     const [videos, music, photos] = await Promise.all([
-      getAlbums(mediaDir, 'videos', 'video/'),
-      getAlbums(mediaDir, 'music', 'audio/'),
-      getAlbums(mediaDir, 'photos', 'image/')
+      getAlbums(mediaDir, 'videos'),
+      getAlbums(mediaDir, 'music'),
+      getAlbums(mediaDir, 'photos')
     ]);
     res.json({ videos, music, photos });
   }));
@@ -178,7 +178,7 @@ module.exports = (mediaDir, upload) => {
       sendError(res, 400, 'Nieprawidłowe dane przenoszenia pliku.');
       return;
     }
-    if (!isAllowedUpload(type, filename)) {
+    if (!isServableMediaFile(type, filename)) {
       sendError(res, 400, 'Ten typ pliku nie jest dozwolony dla wybranej kategorii.');
       return;
     }

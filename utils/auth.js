@@ -71,18 +71,25 @@ const createLoginLimiter = (maxAttempts, blockMs) => {
   return { getRetryAfterSeconds, recordFailure, resetAttempts };
 };
 
+const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+const isLoopbackRequest = (req) => LOOPBACK_ADDRESSES.has(req.socket?.remoteAddress);
+
 const getClientIp = (req) => {
-  const cloudflareIp = req.headers['cf-connecting-ip'];
-  if (typeof cloudflareIp === 'string' && cloudflareIp.trim()) return cloudflareIp.trim();
-  const forwardedFor = req.headers['x-forwarded-for'];
-  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-    return forwardedFor.split(',')[0].trim();
+  if (isLoopbackRequest(req)) {
+    const cloudflareIp = req.headers['cf-connecting-ip'];
+    if (typeof cloudflareIp === 'string' && cloudflareIp.trim()) return cloudflareIp.trim();
+    const forwardedFor = req.headers['x-forwarded-for'];
+    if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
+      return forwardedFor.split(',')[0].trim();
+    }
   }
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+  return req.socket?.remoteAddress || req.ip || 'unknown';
 };
 
 const isSecureRequest = (req) => {
   if (req.secure) return true;
+  if (!isLoopbackRequest(req)) return false;
   const forwardedProto = req.headers['x-forwarded-proto'];
   if (typeof forwardedProto === 'string') {
     return forwardedProto.split(',')[0].trim().toLowerCase() === 'https';
@@ -95,5 +102,6 @@ module.exports = {
   createSessionStore,
   createLoginLimiter,
   getClientIp,
+  isLoopbackRequest,
   isSecureRequest
 };

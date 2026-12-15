@@ -6,7 +6,8 @@ const {
   isValidType,
   resolveMediaPath,
   sanitizeFilename,
-  isAllowedUpload
+  isAllowedUpload,
+  isServableMediaFile
 } = require('../utils/paths');
 
 test('isValidSegment rejects traversal and separators', () => {
@@ -49,4 +50,15 @@ test('upload allowlist is per media type', () => {
   assert.equal(isAllowedUpload('photos', 'grafika.svg'), false);
   assert.equal(isAllowedUpload('music', 'utwor.flac'), true);
   assert.equal(isAllowedUpload('music', 'film.mp4'), false);
+});
+
+test('existing media outside the upload allowlist stays playable', () => {
+  assert.equal(isAllowedUpload('music', 'audiobook.m4b'), false);
+  assert.equal(isServableMediaFile('music', 'audiobook.m4b'), true);
+  assert.equal(isServableMediaFile('music', 'utwor.flac'), true);
+  assert.equal(isServableMediaFile('videos', 'napisy.vtt'), true);
+  assert.equal(isServableMediaFile('photos', 'grafika.svg'), false);
+  assert.equal(isServableMediaFile('music', 'strona.html'), false);
+  assert.equal(isServableMediaFile('music', 'film.mp4'), false);
+  assert.equal(isServableMediaFile('documents', 'plik.mp3'), false);
 });
