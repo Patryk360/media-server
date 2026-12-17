@@ -19,7 +19,15 @@ export const initMusic = () => {
   const playerPrevBtn = document.getElementById('playerPrevBtn');
   const playerNextBtn = document.getElementById('playerNextBtn');
   const renameBtn = document.getElementById('renameMusicAlbumBtn');
+  const preloadPlayer = document.createElement('audio');
+  preloadPlayer.preload = 'metadata';
   let trackRequestToken = 0;
+  let queueAlbumName = null;
+  let queueItems = [];
+  let queueIndex = -1;
+  let retryCount = 0;
+  let resumePosition = 0;
+  let lastPositionUpdate = 0;
 
   if (renameBtn) {
     renameBtn.addEventListener('click', () => {
@@ -27,22 +35,126 @@ export const initMusic = () => {
     });
   }
 
-  const findSiblingTrack = (direction) => {
-    const activeWrapper = musicList.querySelector('.active');
-    if (!activeWrapper) return null;
-    let siblingWrapper = direction > 0 ? activeWrapper.nextElementSibling : activeWrapper.previousElementSibling;
-    while (siblingWrapper && window.getComputedStyle(siblingWrapper).display === 'none') {
-      siblingWrapper = direction > 0 ? siblingWrapper.nextElementSibling : siblingWrapper.previousElementSibling;
+  const streamUrl = (albumName, filename) => `/stream/music/${encodeURIComponent(albumName)}/${encodeURIComponent(filename)}`;
+
+  const setMediaSessionMetadata = (title, artist, albumName, artworkData) => {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title,
+      artist,
+      album: albumName,
+      artwork: artworkData
+    });
+  };
+
+  const updatePositionState = () => {
+    if (!('mediaSession' in navigator) || !audioPlayer) return;
+    if (!Number.isFinite(audioPlayer.duration) || audioPlayer.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: audioPlayer.duration,
+        playbackRate: audioPlayer.playbackRate,
+        position: Math.min(audioPlayer.currentTime, audioPlayer.duration)
+      });
+    } catch (error) {
+      console.error(error);
     }
-    return siblingWrapper;
+  };
+
+  const preloadNextTrack = () => {
+    const nextFilename = queueItems[queueIndex + 1];
+    if (!nextFilename || !queueAlbumName) return;
+    preloadPlayer.src = streamUrl(queueAlbumName, nextFilename);
+    preloadPlayer.load();
+  };
+
+  const markActiveWrapper = () => {
+    const wrappers = musicList.querySelectorAll('.list-group-item');
+    const wrapper = wrappers[queueIndex];
+    if (wrapper) setActiveItem(musicList, wrapper);
+  };
+
+  const playTrackAtIndex = async (index) => {
+    const filename = queueItems[index];
+    if (!filename || !queueAlbumName || !audioPlayer) return;
+    queueIndex = index;
+    retryCount = 0;
+    resumePosition = 0;
+    trackRequestToken += 1;
+    const currentToken = trackRequestToken;
+    const albumName = queueAlbumName;
+    markActiveWrapper();
+    stickyPlayerContainer.classList.remove('d-none');
+    globalAudioTitle.textContent = filename;
+    if (globalAudioArtist) globalAudioArtist.textContent = '...';
+    if (globalMusicCoverArt && globalMusicDefaultIcon) {
+      globalMusicCoverArt.onload = null;
+      globalMusicCoverArt.onerror = null;
+      globalMusicCoverArt.style.display = 'none';
+      globalMusicDefaultIcon.style.display = 'block';
+      globalMusicCoverArt.removeAttribute('src');
+    }
+    const defaultArtwork = [{
+      src: `${window.location.origin}/icons/icon-512x512.png`,
+      sizes: '512x512',
+      type: 'image/png'
+    }];
+    setMediaSessionMetadata(filename, 'Nieznany wykonawca', albumName, defaultArtwork);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    audioPlayer.src = streamUrl(albumName, filename);
+    audioPlayer.play().catch((error) => console.error(error));
+    preloadNextTrack();
+
+    const coverUrl = `/api/track-cover/${encodeURIComponent(albumName)}/${encodeURIComponent(filename)}`;
+    let trackTitle = filename;
+    let trackArtist = 'Nieznany wykonawca';
+    let trackAlbum = albumName;
+    try {
+      const infoResponse = await fetch(`/api/track-info/${encodeURIComponent(albumName)}/${encodeURIComponent(filename)}`);
+      if (currentToken !== trackRequestToken) return;
+      if (infoResponse.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      if (!infoResponse.ok) throw new Error('Nie udało się pobrać informacji o utworze.');
+      const info = await infoResponse.json();
+      if (currentToken !== trackRequestToken) return;
+      trackTitle = info.title || filename;
+      trackArtist = info.artist || trackArtist;
+      trackAlbum = info.album || albumName;
+    } catch (err) {
+      if (currentToken !== trackRequestToken) return;
+      console.error(err);
+    }
+    globalAudioTitle.textContent = trackTitle;
+    if (globalAudioArtist) globalAudioArtist.textContent = trackArtist;
+    setMediaSessionMetadata(trackTitle, trackArtist, trackAlbum, defaultArtwork);
+    if (globalMusicCoverArt && globalMusicDefaultIcon) {
+      globalMusicCoverArt.onload = () => {
+        if (currentToken !== trackRequestToken) return;
+        globalMusicCoverArt.style.display = 'block';
+        globalMusicDefaultIcon.style.display = 'none';
+        setMediaSessionMetadata(trackTitle, trackArtist, trackAlbum, [{
+          src: `${window.location.origin}${coverUrl}`,
+          sizes: '512x512',
+          type: 'image/jpeg'
+        }]);
+      };
+      globalMusicCoverArt.onerror = () => {
+        if (currentToken !== trackRequestToken) return;
+        globalMusicCoverArt.style.display = 'none';
+        globalMusicDefaultIcon.style.display = 'block';
+      };
+      globalMusicCoverArt.src = coverUrl;
+    }
   };
 
   const playNextTrack = () => {
-    findSiblingTrack(1)?.querySelector('.play-btn')?.click();
+    if (queueIndex + 1 < queueItems.length) playTrackAtIndex(queueIndex + 1);
   };
 
   const playPrevTrack = () => {
-    findSiblingTrack(-1)?.querySelector('.play-btn')?.click();
+    if (queueIndex > 0) playTrackAtIndex(queueIndex - 1);
   };
 
   if (playerNextBtn) playerNextBtn.addEventListener('click', playNextTrack);
@@ -53,6 +165,24 @@ export const initMusic = () => {
     navigator.mediaSession.setActionHandler('pause', () => audioPlayer.pause());
     navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
     navigator.mediaSession.setActionHandler('previoustrack', playPrevTrack);
+    navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+      audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - (details.seekOffset || 10));
+      updatePositionState();
+    });
+    navigator.mediaSession.setActionHandler('seekforward', (details) => {
+      if (Number.isFinite(audioPlayer.duration)) {
+        audioPlayer.currentTime = Math.min(audioPlayer.duration, audioPlayer.currentTime + (details.seekOffset || 10));
+      }
+      updatePositionState();
+    });
+    navigator.mediaSession.setActionHandler('seekto', (details) => {
+      if (details.fastSeek && 'fastSeek' in audioPlayer) {
+        audioPlayer.fastSeek(details.seekTime);
+      } else {
+        audioPlayer.currentTime = details.seekTime;
+      }
+      updatePositionState();
+    });
   }
 
   if (musicSearchInput) {
@@ -66,15 +196,65 @@ export const initMusic = () => {
   }
 
   if (audioPlayer) {
+    audioPlayer.addEventListener('play', () => {
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+      updatePositionState();
+    });
+    audioPlayer.addEventListener('playing', () => {
+      retryCount = 0;
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+      updatePositionState();
+    });
+    audioPlayer.addEventListener('pause', () => {
+      if ('mediaSession' in navigator && !audioPlayer.ended) {
+        navigator.mediaSession.playbackState = 'paused';
+      }
+      updatePositionState();
+    });
+    audioPlayer.addEventListener('loadedmetadata', () => {
+      if (resumePosition > 0 && Number.isFinite(audioPlayer.duration)) {
+        audioPlayer.currentTime = Math.min(resumePosition, Math.max(0, audioPlayer.duration - 1));
+        resumePosition = 0;
+      }
+      updatePositionState();
+    });
+    audioPlayer.addEventListener('timeupdate', () => {
+      const now = Date.now();
+      if (now - lastPositionUpdate < 5000) return;
+      lastPositionUpdate = now;
+      updatePositionState();
+    });
+    audioPlayer.addEventListener('seeked', updatePositionState);
+    audioPlayer.addEventListener('ratechange', updatePositionState);
     audioPlayer.addEventListener('ended', () => {
-      if (autoplaySwitch && autoplaySwitch.checked) playNextTrack();
+      if (autoplaySwitch && autoplaySwitch.checked && queueIndex + 1 < queueItems.length) {
+        playNextTrack();
+      } else if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'none';
+      }
+    });
+    audioPlayer.addEventListener('error', () => {
+      if (queueIndex < 0 || retryCount >= 3) return;
+      retryCount += 1;
+      resumePosition = audioPlayer.currentTime || 0;
+      const filename = queueItems[queueIndex];
+      const albumName = queueAlbumName;
+      const retryToken = trackRequestToken;
+      window.setTimeout(() => {
+        if (retryToken !== trackRequestToken) return;
+        audioPlayer.src = streamUrl(albumName, filename);
+        audioPlayer.load();
+        audioPlayer.play().catch((error) => console.error(error));
+      }, retryCount * 2000);
     });
   }
 
   if (closeStickyPlayerBtn) {
     closeStickyPlayerBtn.addEventListener('click', () => {
       trackRequestToken += 1;
+      queueIndex = -1;
       audioPlayer.pause();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
       stickyPlayerContainer.classList.add('d-none');
     });
   }
@@ -86,24 +266,16 @@ export const initMusic = () => {
     });
   }
 
-  const setMediaSessionMetadata = (title, artist, albumName, artworkData) => {
-    if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title,
-      artist,
-      album: albumName,
-      artwork: artworkData
-    });
-  };
-
   return (album) => {
     musicAlbumsView.classList.add('d-none');
     musicInsideAlbumView.classList.remove('d-none');
     currentMusicAlbumTitle.textContent = album.name;
     musicList.replaceChildren();
     if (musicSearchInput) musicSearchInput.value = '';
+    queueAlbumName = album.name;
+    queueItems = [...album.items];
 
-    album.items.forEach((filename) => {
+    album.items.forEach((filename, index) => {
       const wrapper = document.createElement('div');
       wrapper.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center p-0 border-secondary border-bottom';
       wrapper.dataset.filename = filename.toLowerCase();
@@ -121,73 +293,13 @@ export const initMusic = () => {
         event.stopPropagation();
         triggerMove('music', album.name, filename);
       });
-
-      playBtn.addEventListener('click', async () => {
-        trackRequestToken += 1;
-        const currentToken = trackRequestToken;
-        setActiveItem(musicList, wrapper);
-        stickyPlayerContainer.classList.remove('d-none');
-        globalAudioTitle.textContent = 'Ładowanie...';
-        if (globalAudioArtist) globalAudioArtist.textContent = '...';
-        if (globalMusicCoverArt && globalMusicDefaultIcon) {
-          globalMusicCoverArt.onload = null;
-          globalMusicCoverArt.onerror = null;
-          globalMusicCoverArt.style.display = 'none';
-          globalMusicDefaultIcon.style.display = 'block';
-          globalMusicCoverArt.removeAttribute('src');
-        }
-        audioPlayer.src = `/stream/music/${encodeURIComponent(album.name)}/${encodeURIComponent(filename)}`;
-        audioPlayer.play().catch((error) => console.error(error));
-
-        const coverUrl = `/api/track-cover/${encodeURIComponent(album.name)}/${encodeURIComponent(filename)}`;
-        const defaultArtwork = [{
-          src: `${window.location.origin}/icons/icon-512x512.png`,
-          sizes: '512x512',
-          type: 'image/png'
-        }];
-        let trackTitle = filename;
-        let trackArtist = 'Nieznany wykonawca';
-        let trackAlbum = album.name;
-        try {
-          const infoResponse = await fetch(`/api/track-info/${encodeURIComponent(album.name)}/${encodeURIComponent(filename)}`);
-          if (currentToken !== trackRequestToken) return;
-          if (infoResponse.status === 401) {
-            window.location.href = '/login';
-            return;
-          }
-          if (!infoResponse.ok) throw new Error('Nie udało się pobrać informacji o utworze.');
-          const info = await infoResponse.json();
-          if (currentToken !== trackRequestToken) return;
-          trackTitle = info.title || filename;
-          trackArtist = info.artist || trackArtist;
-          trackAlbum = info.album || album.name;
-        } catch (err) {
-          if (currentToken !== trackRequestToken) return;
-          console.error(err);
-        }
-        globalAudioTitle.textContent = trackTitle;
-        if (globalAudioArtist) globalAudioArtist.textContent = trackArtist;
-        setMediaSessionMetadata(trackTitle, trackArtist, trackAlbum, defaultArtwork);
-        if (globalMusicCoverArt && globalMusicDefaultIcon) {
-          globalMusicCoverArt.onload = () => {
-            if (currentToken !== trackRequestToken) return;
-            globalMusicCoverArt.style.display = 'block';
-            globalMusicDefaultIcon.style.display = 'none';
-            setMediaSessionMetadata(trackTitle, trackArtist, trackAlbum, [{
-              src: `${window.location.origin}${coverUrl}`,
-              sizes: '512x512',
-              type: 'image/jpeg'
-            }]);
-          };
-          globalMusicCoverArt.onerror = () => {
-            if (currentToken !== trackRequestToken) return;
-            globalMusicCoverArt.style.display = 'none';
-            globalMusicDefaultIcon.style.display = 'block';
-          };
-          globalMusicCoverArt.src = coverUrl;
-        }
+      playBtn.addEventListener('click', () => {
+        queueAlbumName = album.name;
+        queueItems = [...album.items];
+        playTrackAtIndex(index);
       });
       musicList.appendChild(wrapper);
     });
+    markActiveWrapper();
   };
 };
